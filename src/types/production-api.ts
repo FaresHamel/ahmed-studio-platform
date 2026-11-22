@@ -561,12 +561,23 @@ export interface PovProjectActivityEntry {
   action: string;
   at: string;
   author_name: string;
+
   reason: string | null;
   pause_started_at: string | null;
   pause_ended_at: string | null;
   pause_seconds: number | null;
   added_days: number | null;
   excluded_finished_seconds: number | null;
+
+  entity_type?: string;
+  entity_id?: string;
+
+  material_code?: string | null;
+  material_number?: string | null;
+  material_label?: string | null;
+  from_status?: string | null;
+  to_status?: string | null;
+  contact_email?: string | null;
 }
 
 export interface PovProjectActivityResponse {

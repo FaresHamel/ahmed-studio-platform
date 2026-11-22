@@ -6,6 +6,7 @@ import {
   Film,
   Image as ImageIcon,
   Layers,
+  MoreHorizontal,
   Music,
   Plus,
   RefreshCw,
@@ -17,9 +18,14 @@ import { usePovRecords } from "@/hooks/pov/usePovRecords";
 import { useAuthStore } from "@/store/auth.store";
 
 import CreatePovRecordModal from "./CreatePovRecordModal";
+import PovRecordActionsModal from "./PovRecordActionsModal";
 import { PovSection } from "./PovDetailsLayout";
 
-import type { RecordStatus, TapeMediaType } from "@/types/production-api";
+import type {
+  PovRecord,
+  RecordStatus,
+  TapeMediaType
+} from "@/types/production-api";
 
 interface PovProjectRecordsProps {
   projectId: string;
@@ -28,12 +34,14 @@ interface PovProjectRecordsProps {
   onProjectUpdated: () => Promise<boolean>;
 }
 
+interface SelectedMaterial {
+  scope: string;
+  record: PovRecord;
+}
+
 const MEDIA_APPEARANCE: Record<
   TapeMediaType,
-  {
-    icon: LucideIcon;
-    color: string;
-  }
+  { icon: LucideIcon; color: string }
 > = {
   video: {
     icon: Film,
@@ -55,10 +63,7 @@ const MEDIA_APPEARANCE: Record<
 
 const STATUS_APPEARANCE: Record<
   RecordStatus,
-  {
-    label: string;
-    color: string;
-  }
+  { label: string; color: string }
 > = {
   on_shelf: {
     label: "On shelf",
@@ -79,7 +84,8 @@ const TABLE_COLUMNS = [
   "Media / format",
   "Status",
   "Duration",
-  "File size"
+  "File size",
+  "Actions"
 ];
 
 export default function PovProjectRecords({
@@ -113,21 +119,30 @@ export default function PovProjectRecords({
 
   const [createScope, setCreateScope] = useState<string | null>(null);
 
-  const modalOpen = createScope === scope && Boolean(accountId) && isAdmin;
+  const [selected, setSelected] = useState<SelectedMaterial | null>(null);
+
+  const canManage = isAdmin && Boolean(accountId) && !finished;
+
+  const createOpen = createScope === scope && isAdmin && Boolean(accountId);
+
+  const selectedRecord =
+    selected?.scope === scope && isAdmin && Boolean(accountId)
+      ? selected.record
+      : null;
+
+  const modalOpen = createOpen || Boolean(selectedRecord);
 
   const blocked = loading || refreshing || projectRefreshing;
-
-  const canAdd = isAdmin && Boolean(accountId) && !finished;
 
   const firstItem = total === 0 ? 0 : (page - 1) * limit + 1;
 
   const lastItem = Math.min(page * limit, total);
 
-  function refreshRecords() {
+  function refreshMaterials() {
     void refresh();
   }
 
-  async function refreshAfterCreation(): Promise<boolean> {
+  async function refreshAfterChange(): Promise<boolean> {
     const results = await Promise.allSettled([refresh(), onProjectUpdated()]);
 
     return results.every(
@@ -137,10 +152,10 @@ export default function PovProjectRecords({
 
   return (
     <PovSection
-      title="Project records"
+      title="Project materials"
       icon={Layers}
       action={
-        canAdd ? (
+        canManage ? (
           <button
             type="button"
             disabled={blocked || modalOpen}
@@ -148,7 +163,7 @@ export default function PovProjectRecords({
             className="dashboard-btn-primary"
           >
             <Plus size={14} aria-hidden="true" />
-            Add Material
+            Add material
           </button>
         ) : undefined
       }
@@ -156,7 +171,7 @@ export default function PovProjectRecords({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="relative w-full sm:max-w-sm">
-            <span className="sr-only">Search project records</span>
+            <span className="sr-only">Search project materials</span>
 
             <Search
               size={15}
@@ -168,15 +183,15 @@ export default function PovProjectRecords({
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search Material number, label or format"
+              placeholder="Search material number, label or format"
               className="dashboard-input min-h-10 w-full py-2 pl-9 pr-3 text-[13px]"
             />
           </label>
 
           <button
             type="button"
-            disabled={blocked}
-            onClick={refreshRecords}
+            disabled={blocked || modalOpen}
+            onClick={refreshMaterials}
             className="dashboard-btn-secondary"
           >
             <RefreshCw
@@ -191,7 +206,7 @@ export default function PovProjectRecords({
 
         {finished && (
           <p className="rounded-lg bg-dashboard-hover p-3 text-xs leading-5 text-dashboard-muted">
-            Records are read-only while the project is finished. Reopen the
+            Materials are read-only while the project is finished. Reopen the
             project to make changes.
           </p>
         )}
@@ -205,8 +220,8 @@ export default function PovProjectRecords({
 
             <button
               type="button"
-              disabled={blocked}
-              onClick={refreshRecords}
+              disabled={blocked || modalOpen}
+              onClick={refreshMaterials}
               className="dashboard-btn-secondary"
             >
               Try again
@@ -218,9 +233,9 @@ export default function PovProjectRecords({
           aria-busy={loading || refreshing}
           className="overflow-x-auto rounded-lg border border-dashboard-border"
         >
-          <table className="w-full min-w-[650px] text-left text-[13px] leading-6">
+          <table className="w-full min-w-[720px] text-left text-[13px] leading-6">
             <caption className="sr-only">
-              Records registered in this POV project
+              Materials registered in this POV project
             </caption>
 
             <thead className="bg-dashboard-hover text-dashboard-muted">
@@ -229,7 +244,9 @@ export default function PovProjectRecords({
                   <th
                     key={column}
                     scope="col"
-                    className="px-4 py-3 font-medium"
+                    className={`px-4 py-3 font-medium ${
+                      column === "Actions" ? "text-right" : ""
+                    }`}
                   >
                     {column}
                   </th>
@@ -246,10 +263,10 @@ export default function PovProjectRecords({
                   >
                     <p role={loading ? "status" : undefined}>
                       {loading
-                        ? "Loading records…"
+                        ? "Loading materials…"
                         : error
-                        ? "Records could not be loaded."
-                        : "No records found."}
+                        ? "Materials could not be loaded."
+                        : "No materials found."}
                     </p>
                   </td>
                 </tr>
@@ -266,7 +283,8 @@ export default function PovProjectRecords({
                     color: "bg-dashboard-amber-soft text-dashboard-amber"
                   };
 
-                  const materialCode = record.tape_code || record.barcode;
+                  const materialCode =
+                    record.tape_code || record.barcode || record.record_no;
 
                   return (
                     <tr
@@ -275,7 +293,7 @@ export default function PovProjectRecords({
                     >
                       <td className="max-w-72 px-4 py-3">
                         <p className="break-words font-medium">
-                          {materialCode || record.record_no}
+                          {materialCode}
                         </p>
 
                         <p className="mt-1 text-xs text-dashboard-muted">
@@ -309,12 +327,7 @@ export default function PovProjectRecords({
 
                       <td className="px-4 py-3">
                         <span
-                          className={`
-                            inline-flex whitespace-nowrap
-                            rounded-full px-2 py-0.5
-                            text-xs font-medium
-                            ${status.color}
-                          `}
+                          className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${status.color}`}
                         >
                           {status.label}
                         </span>
@@ -330,6 +343,25 @@ export default function PovProjectRecords({
                         {record.file_size == null
                           ? "—"
                           : `${record.file_size} GB`}
+                      </td>
+
+                      <td className="px-4 py-3 text-right">
+                        {isAdmin && accountId ? (
+                          <button
+                            type="button"
+                            disabled={blocked || modalOpen}
+                            onClick={() => setSelected({ scope, record })}
+                            aria-label={`Actions for material ${materialCode}`}
+                            aria-haspopup="dialog"
+                            className="inline-flex size-8 items-center justify-center rounded-lg text-dashboard-muted hover:bg-dashboard-hover hover:text-dashboard-text focus-visible:outline-2 focus-visible:outline-dashboard-focus disabled:opacity-40"
+                          >
+                            <MoreHorizontal size={17} aria-hidden="true" />
+                          </button>
+                        ) : (
+                          <span className="text-xs text-dashboard-muted">
+                            Read-only
+                          </span>
+                        )}
                       </td>
                     </tr>
                   );
@@ -349,12 +381,12 @@ export default function PovProjectRecords({
           </p>
 
           <nav
-            aria-label="Project records pagination"
+            aria-label="Project materials pagination"
             className="flex items-center gap-3"
           >
             <button
               type="button"
-              disabled={blocked || Boolean(error) || page <= 1}
+              disabled={blocked || modalOpen || Boolean(error) || page <= 1}
               onClick={() => setPage(page - 1)}
               className="dashboard-btn-secondary"
             >
@@ -367,7 +399,9 @@ export default function PovProjectRecords({
 
             <button
               type="button"
-              disabled={blocked || Boolean(error) || page >= totalPages}
+              disabled={
+                blocked || modalOpen || Boolean(error) || page >= totalPages
+              }
               onClick={() => setPage(page + 1)}
               className="dashboard-btn-secondary"
             >
@@ -377,13 +411,23 @@ export default function PovProjectRecords({
         </footer>
       </div>
 
-      {modalOpen && (
+      {createOpen && (
         <CreatePovRecordModal
-          key={scope}
+          key={`create-${scope}`}
           projectId={projectId}
           finished={finished}
           onClose={() => setCreateScope(null)}
-          onCreated={refreshAfterCreation}
+          onCreated={refreshAfterChange}
+        />
+      )}
+
+      {selectedRecord && (
+        <PovRecordActionsModal
+          key={`${scope}-${selectedRecord.id}`}
+          record={selectedRecord}
+          finished={finished}
+          onClose={() => setSelected(null)}
+          onSaved={refreshAfterChange}
         />
       )}
     </PovSection>

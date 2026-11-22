@@ -81,8 +81,7 @@ export const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
         {
             id: "admin-tasks",
             label: "Tasks",
-            href: adminHome,
-            plannedHref: `${adminHome}/tasks`,
+            href: `${adminHome}/tasks`,
             icon: "tasks",
             group: "Production",
         },

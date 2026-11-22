@@ -8,15 +8,13 @@ import {
   Layers,
   RefreshCw,
   Timer,
-  UsersRound
 } from "lucide-react";
 
 import { usePovProject } from "@/hooks/pov/usePovProject";
-import { povDate, povDuration, povName } from "@/lib/pov/display";
-
+import { povDate, povDuration } from "@/lib/pov/display";
 import PovProjectRecords from "@/components/dashboard/pov/PovProjectRecords";
 import PovProjectStatusBadge from "@/components/dashboard/pov/PovProjectStatusBadge";
-
+import PovProjectActions from "@/components/dashboard/pov/PovProjectActions";
 import {
   PovDetailsTabs,
   PovField,
@@ -27,7 +25,7 @@ import {
   PovProjectActivity,
   PovProjectComments
 } from "@/components/dashboard/pov/PovProjectDiscussion";
-
+import PovProjectContacts from "@/components/dashboard/pov/PovProjectContacts";
 interface PovProjectDetailsContainerProps {
   projectId: string;
 }
@@ -103,7 +101,7 @@ export default function PovProjectDetailsContainer({
 
   const statistics = [
     {
-      label: "Total records",
+      label: "Total Material",
       value: progress.total
     },
     {
@@ -167,7 +165,11 @@ export default function PovProjectDetailsContainer({
           </button>
         </div>
       </header>
-
+      <PovProjectActions
+        details={details}
+        refreshing={refreshing}
+        onUpdated={refresh}
+      />
       {detailsError && (
         <p
           role="alert"
@@ -305,7 +307,7 @@ export default function PovProjectDetailsContainer({
                 </p>
               </PovSection>
 
-              <PovSection title="Records by format" icon={Layers}>
+              <PovSection title="Material by format" icon={Layers}>
                 <div className="overflow-x-auto rounded-lg border border-dashboard-border">
                   <table className="w-full min-w-[420px] text-left text-[13px]">
                     <caption className="sr-only">
@@ -372,50 +374,13 @@ export default function PovProjectDetailsContainer({
           ),
 
           contacts: (
-            <PovSection title="Project access" icon={UsersRound}>
-              <p className="mb-5 text-xs leading-5 text-dashboard-muted">
-                These accounts can access this POV project. Customer account
-                membership does not automatically grant POV access.
-              </p>
-
-              <ul className="space-y-3">
-                {project.pov_contacts.map((contact) => {
-                  const name =
-                    contact.users.profiles?.display_name?.trim() ||
-                    contact.users.email;
-
-                  return (
-                    <li
-                      key={contact.id}
-                      className="flex items-center gap-3 rounded-lg border border-dashboard-border p-4"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-dashboard-blue-soft text-[13px] font-semibold text-dashboard-blue"
-                      >
-                        {name.charAt(0).toUpperCase()}
-                      </span>
-
-                      <div className="min-w-0">
-                        <p className="break-words text-[13px] font-medium">
-                          {povName(name)}
-                        </p>
-
-                        <p className="mt-1 break-words text-xs text-dashboard-muted">
-                          {contact.users.email}
-                        </p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-
-              {project.pov_contacts.length === 0 && (
-                <p className="text-[13px] text-dashboard-muted">
-                  No accounts linked to this project.
-                </p>
-              )}
-            </PovSection>
+            <PovProjectContacts
+              key={projectId}
+              projectId={projectId}
+              contacts={project.pov_contacts}
+              refreshing={refreshing}
+              onUpdated={refresh}
+            />
           ),
 
           comments: (

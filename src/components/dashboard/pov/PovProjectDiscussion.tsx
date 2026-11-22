@@ -60,6 +60,22 @@ const ACTIONS: Record<string, { label: string; color: string }> = {
   comment: {
     label: "Internal comment added",
     color: "text-dashboard-purple"
+  },
+  material_create: {
+    label: "Material added",
+    color: "text-dashboard-blue"
+  },
+  material_update: {
+    label: "Material updated",
+    color: "text-dashboard-blue"
+  },
+  material_status: {
+    label: "Material status changed",
+    color: "text-dashboard-purple"
+  },
+  material_delete: {
+    label: "Material deleted",
+    color: "text-dashboard-red"
   }
 };
 
@@ -308,6 +324,15 @@ export function PovProjectComments({
     </PovSection>
   );
 }
+function activityStatus(value: string): string {
+  const labels: Record<string, string> = {
+    on_shelf: "On shelf",
+    in_progress: "In progress",
+    done: "Done"
+  };
+
+  return labels[value] ?? value.replace(/_/g, " ");
+}
 
 export function PovProjectActivity({
   activity,
@@ -331,6 +356,14 @@ export function PovProjectActivity({
             color: "text-dashboard-muted"
           };
 
+          const materialReference =
+            event.material_code || event.material_number;
+
+          const showStatusChange =
+            event.action === "material_status" &&
+            event.from_status &&
+            event.to_status;
+
           return (
             <li key={event.id} className="flex items-start gap-3">
               <Avatar name={event.author_name} />
@@ -343,6 +376,42 @@ export function PovProjectActivity({
                 >
                   {appearance.label}
                 </p>
+
+                {materialReference && (
+                  <div className="mt-2 text-[13px] leading-6">
+                    <p className="break-words font-medium">
+                      {materialReference}
+                    </p>
+
+                    {event.material_number &&
+                      event.material_code &&
+                      event.material_number !== event.material_code && (
+                        <p className="text-xs text-dashboard-muted">
+                          {event.material_number}
+                        </p>
+                      )}
+
+                    {event.material_label && (
+                      <p className="break-words text-xs text-dashboard-muted">
+                        {event.material_label}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {showStatusChange && (
+                  <p className="mt-2 text-xs leading-5 text-dashboard-muted">
+                    {activityStatus(event.from_status!)}
+                    {" → "}
+                    {activityStatus(event.to_status!)}
+                  </p>
+                )}
+
+                {event.contact_email && (
+                  <p className="mt-2 break-words text-[13px] text-dashboard-muted">
+                    {event.contact_email}
+                  </p>
+                )}
 
                 {event.reason?.trim() && (
                   <div className={`mt-3 ${NOTE_CLASS}`}>
