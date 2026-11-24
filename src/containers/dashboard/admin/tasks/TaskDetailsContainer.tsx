@@ -455,7 +455,7 @@ export default function TaskDetailsContainer({
                   ].map((item) => (
                     <div
                       key={item.label}
-                      className="rounded-lg border border-dashboard-border bg-[red] p-4"
+                      className="rounded-lg border border-dashboard-border bg-dashboard-hover p-4"
                     >
                       <dt className="text-xs text-dashboard-muted">
                         {item.label}
