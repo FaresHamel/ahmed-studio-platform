@@ -37,8 +37,7 @@ export const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
         {
             id: "admin-recent",
             label: "Recent",
-            href: adminHome,
-            plannedHref: `${adminHome}/recent`,
+            href: `${adminHome}/recent`,
             icon: "recent",
             group: "Workspace",
         },
@@ -73,8 +72,7 @@ export const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
         {
             id: "admin-operations",
             label: "Operations",
-            href: adminHome,
-            plannedHref: `${adminHome}/operations`,
+            href: `${adminHome}/operations`,
             icon: "operations",
             group: "Production",
         },
