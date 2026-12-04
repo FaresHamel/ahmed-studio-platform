@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import type { AuthUser } from "@/types/auth";
+import Link from "next/link";
 
 interface SidebarAccountProps {
   user: AuthUser | null;
@@ -72,9 +73,9 @@ export const SidebarAccount = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    panelRef.current
-      ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
-      ?.focus();
+   panelRef.current
+     ?.querySelector<HTMLElement>("a[href], button:not(:disabled)")
+     ?.focus();
 
     const handlePointerDown = (event: PointerEvent) => {
       if (
@@ -140,35 +141,39 @@ export const SidebarAccount = ({
             shadow-[0_8px_30px_rgb(0_0_0/10%)]
           "
         >
-          <button
-            type="button"
-            disabled
-            title="Coming soon"
+          <Link
+            href="/dashboard/profile"
+            onClick={() => setIsOpen(false)}
             className="
-              flex w-full items-center gap-3 rounded-lg
-              px-3 py-2.5 text-left text-sm
-              text-dashboard-muted
-              disabled:cursor-not-allowed disabled:opacity-60
-            "
+            flex w-full items-center gap-3 rounded-lg
+            px-3 py-2.5 text-left text-sm
+            text-dashboard-text transition-colors
+            hover:bg-dashboard-hover
+            focus-visible:outline-2
+            focus-visible:outline-dashboard-focus
+          "
           >
             <UserRound size={18} strokeWidth={1.75} aria-hidden="true" />
-            <span>Profile</span>
-          </button>
 
-          <button
-            type="button"
-            disabled
-            title="Coming soon"
+            <span>Profile</span>
+          </Link>
+
+          <Link
+            href="/dashboard/settings"
+            onClick={() => setIsOpen(false)}
             className="
-              flex w-full items-center gap-3 rounded-lg
-              px-3 py-2.5 text-left text-sm
-              text-dashboard-muted
-              disabled:cursor-not-allowed disabled:opacity-60
-            "
+            flex w-full items-center gap-3 rounded-lg
+            px-3 py-2.5 text-left text-sm
+            text-dashboard-text transition-colors
+            hover:bg-dashboard-hover
+            focus-visible:outline-2
+            focus-visible:outline-dashboard-focus
+          "
           >
             <Settings size={18} strokeWidth={1.75} aria-hidden="true" />
+
             <span>Settings</span>
-          </button>
+          </Link>
 
           <div className="my-1 border-t border-dashboard-border" />
 
@@ -223,7 +228,7 @@ export const SidebarAccount = ({
               135deg,
               ${colorStart},
               ${colorEnd}
-            )`,
+            )`
           }}
           aria-hidden="true"
         >

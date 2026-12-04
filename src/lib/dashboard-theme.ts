@@ -1,21 +1,56 @@
 export type DashboardTheme = "light" | "dark";
 
+export type DashboardThemePreference =
+  | DashboardTheme
+  | "system";
+
 const STORAGE_KEY = "ahmed-studio-dashboard-theme";
 const CHANGE_EVENT = "ahmed-studio-theme-change";
-let sessionTheme: DashboardTheme | null = null;
 
-export function getThemeSnapshot(): DashboardTheme {
-  if (typeof window === "undefined") return "light";
-  if (sessionTheme) return sessionTheme;
+let sessionPreference: DashboardThemePreference | null = null;
+
+export function getThemePreferenceSnapshot(): DashboardThemePreference {
+  if (typeof window === "undefined") return "system";
+
+  if (sessionPreference !== null) {
+    return sessionPreference;
+  }
 
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === "light" || saved === "dark") return saved;
+
+    if (
+      saved === "light" ||
+      saved === "dark" ||
+      saved === "system"
+    ) {
+      return saved;
+    }
   } catch {
-    // Browser storage can be unavailable.
+    // Use system appearance when storage cannot be read.
   }
 
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return "system";
+}
+
+export function getServerThemePreferenceSnapshot(): DashboardThemePreference {
+  return "system";
+}
+
+export function getThemeSnapshot(): DashboardTheme {
+  const preference = getThemePreferenceSnapshot();
+
+  if (preference !== "system") {
+    return preference;
+  }
+
+  if (typeof window === "undefined") {
+    return "light";
+  }
+
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
 }
 
 export function getServerThemeSnapshot(): DashboardTheme {
@@ -24,12 +59,14 @@ export function getServerThemeSnapshot(): DashboardTheme {
 
 export function subscribeTheme(onChange: () => void): () => void {
   const media = window.matchMedia("(prefers-color-scheme: dark)");
-  const onStorage = (event: StorageEvent) => {
+
+  function onStorage(event: StorageEvent) {
     if (event.key === STORAGE_KEY || event.key === null) {
-      sessionTheme = null;
+      sessionPreference = null;
       onChange();
     }
-  };
+  }
+
   window.addEventListener("storage", onStorage);
   window.addEventListener(CHANGE_EVENT, onChange);
   media.addEventListener("change", onChange);
@@ -41,13 +78,24 @@ export function subscribeTheme(onChange: () => void): () => void {
   };
 }
 
-export function toggleDashboardTheme() {
-  const next = getThemeSnapshot() === "dark" ? "light" : "dark";
-  sessionTheme = next;
+export function setDashboardTheme(
+  preference: DashboardThemePreference
+) {
+  if (typeof window === "undefined") return;
+
+  sessionPreference = preference;
+
   try {
-    window.localStorage.setItem(STORAGE_KEY, next);
+    window.localStorage.setItem(STORAGE_KEY, preference);
   } catch {
-    // Retain the selected theme in memory for this session.
+    // Keep the preference in memory for this session.
   }
+
   window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+export function toggleDashboardTheme() {
+  setDashboardTheme(
+    getThemeSnapshot() === "dark" ? "light" : "dark"
+  );
 }

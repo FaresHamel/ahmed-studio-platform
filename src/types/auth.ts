@@ -43,3 +43,26 @@ export interface ResetPasswordDto {
     newPassword: string;
     confirmPassword: string;
 }
+
+export interface ChangePasswordInput {
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+}
+export interface RequestEmailChangeInput {
+    newEmail: string;
+    currentPassword: string;
+}
+
+export interface EmailChangeRequest {
+    message: string;
+    requestId: string;
+    pending_email: string;
+    expires_at: string;
+    resend_available_at: string;
+}
+
+export interface ConfirmEmailChangeInput {
+    requestId: string;
+    code: string;
+}
