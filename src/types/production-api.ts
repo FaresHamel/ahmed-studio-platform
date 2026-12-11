@@ -46,6 +46,7 @@ export interface NewJobInput {
   inv_no: string;
   name?: string;
   phone?: string;
+  delivery_method_id?: string;
 }
 export interface IndividualJob extends IndividualJobSummary {
   client_id: string | null;
@@ -251,7 +252,7 @@ export interface IndividualJobListItem extends IndividualJob {
     name: string;
     client_type: "individual" | "company";
   } | null;
-
+  delivery_method: DeliveryMethod | null;
   ind_boxes: BoxSummary[];
 }
 export interface IndividualJobBox extends BoxSummary {
@@ -264,6 +265,8 @@ export interface IndividualJobDetails extends IndividualJob {
   ind_boxes: IndividualJobBox[];
   registration_activity: RegistrationActivityEntry[];
   registration_activity_has_more: boolean;
+  delivery_method_id: string | null;
+  delivery_method: DeliveryMethod | null;
 }
 
 export interface IndividualBoxDetails extends BoxSummary {
@@ -592,4 +595,16 @@ export interface PovProjectComment {
   created_at: string;
   author_id: string | null;
   author_name: string;
+}
+export interface DeliveryMethod {
+  id: string;
+  name: string;
+  active: boolean;
+}
+
+export interface IndividualStatistics {
+  totalJobs: number;
+  totalBoxes: number;
+  shippedBoxes: number;
+  unshippedBoxes: number;
 }

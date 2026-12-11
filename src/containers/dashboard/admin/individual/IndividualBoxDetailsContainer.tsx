@@ -1,4 +1,5 @@
 "use client";
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,12 +24,15 @@ import { CreateTapeModal } from "@/components/dashboard/individual/CreateTapeFor
 import BoxActionModal, {
   type BoxAction
 } from "@/components/dashboard/individual/BoxActionModal";
+import BoxActivity from "@/components/dashboard/individual/BoxActivity";
+
 import { useIndividualBox } from "@/hooks/individual/useIndividualBox";
 import { individualError } from "@/hooks/individual/useIndividualJob";
 import { individualService } from "@/services/individual.service";
 import { useAuthStore } from "@/store/auth.store";
+
 import type { TapeInput } from "@/types/production-api";
-import BoxActivity from "@/components/dashboard/individual/BoxActivity";
+
 interface Props {
   boxId: string;
 }
@@ -39,6 +43,7 @@ const ACTION_MESSAGES: Record<BoxAction, string> = {
   delete: "Box deleted.",
   ship: "Box and its materials shipped."
 };
+
 const BUTTON_BASE = `
   inline-flex min-h-10 items-center justify-center gap-2
   whitespace-nowrap rounded-lg px-4 py-2
@@ -77,6 +82,7 @@ const DELETE_BUTTON = `
   dark:hover:border-red-500/30 dark:hover:bg-red-500/10
   dark:active:bg-red-500/20
 `;
+
 export default function IndividualBoxDetailsContainer({ boxId }: Props) {
   const router = useRouter();
 
@@ -371,7 +377,7 @@ export default function IndividualBoxDetailsContainer({ boxId }: Props) {
 
   if (!box) {
     return (
-      <section className="dashboard-card space-y-4 p-6">
+      <section className="dashboard-card !rounded-[5px] space-y-4 p-6">
         <p role="alert" className="text-sm text-dashboard-red">
           {error || "Box not found."}
         </p>
@@ -428,50 +434,49 @@ export default function IndividualBoxDetailsContainer({ boxId }: Props) {
     ? "bg-dashboard-amber-soft text-dashboard-amber"
     : "bg-dashboard-green-soft text-dashboard-green";
 
-const totals = [
-  {
-    label: "Total materials",
-    value: materialCount,
-    icon: Layers3,
-    color: "text-dashboard-blue",
-    background: "bg-dashboard-surface",
-    // Highlighted summary card: filled blue with a blue outline
-    card: "bg-dashboard-blue-soft ring-1 ring-inset ring-dashboard-blue/30"
-  },
-  {
-    label: "Video",
-    value: box.ind_tapes.filter((tape) => tape.media_type === "video").length,
-    icon: Video,
-    color: "text-dashboard-blue",
-    background: "bg-dashboard-blue-soft",
-    card: ""
-  },
-  {
-    label: "Audio",
-    value: box.ind_tapes.filter((tape) => tape.media_type === "audio").length,
-    icon: Music2,
-    color: "text-dashboard-purple",
-    background: "bg-dashboard-purple-soft",
-    card: ""
-  },
-  {
-    label: "Photo",
-    value: box.ind_tapes.filter((tape) => tape.media_type === "photo").length,
-    icon: ImageIcon,
-    color: "text-dashboard-red",
-    background: "bg-dashboard-red-soft",
-    card: ""
-  },
-  {
-    label: "Document",
-    value: box.ind_tapes.filter((tape) => tape.media_type === "document")
-      .length,
-    icon: FileText,
-    color: "text-dashboard-orange",
-    background: "bg-dashboard-orange-soft",
-    card: ""
-  }
-];
+  const totals = [
+    {
+      label: "Total materials",
+      value: materialCount,
+      icon: Layers3,
+      color: "text-dashboard-blue",
+      background: "bg-dashboard-surface",
+      card: "bg-dashboard-blue-soft ring-1 ring-inset ring-dashboard-blue/30"
+    },
+    {
+      label: "Video",
+      value: box.ind_tapes.filter((tape) => tape.media_type === "video").length,
+      icon: Video,
+      color: "text-dashboard-blue",
+      background: "bg-dashboard-blue-soft",
+      card: ""
+    },
+    {
+      label: "Audio",
+      value: box.ind_tapes.filter((tape) => tape.media_type === "audio").length,
+      icon: Music2,
+      color: "text-dashboard-purple",
+      background: "bg-dashboard-purple-soft",
+      card: ""
+    },
+    {
+      label: "Photo",
+      value: box.ind_tapes.filter((tape) => tape.media_type === "photo").length,
+      icon: ImageIcon,
+      color: "text-dashboard-red",
+      background: "bg-dashboard-red-soft",
+      card: ""
+    },
+    {
+      label: "Document",
+      value: box.ind_tapes.filter((tape) => tape.media_type === "document")
+        .length,
+      icon: FileText,
+      color: "text-dashboard-orange",
+      background: "bg-dashboard-orange-soft",
+      card: ""
+    }
+  ];
 
   return (
     <section dir="ltr" className="min-w-0 space-y-6 text-dashboard-text">
@@ -602,7 +607,7 @@ const totals = [
       {(error || needsReload) && (
         <p
           role="alert"
-          className="rounded-lg bg-dashboard-amber-soft p-4 text-sm text-dashboard-amber"
+          className="rounded-[5px] bg-dashboard-amber-soft p-4 text-sm text-dashboard-amber"
         >
           {error || "Refresh the box before making more changes."}
         </p>
@@ -614,15 +619,22 @@ const totals = [
           const highlighted = item.card !== "";
 
           return (
-            <div key={item.label} className={`dashboard-card p-4 ${item.card}`}>
+            <div
+              key={item.label}
+              className={`dashboard-card !rounded-[5px] p-4 ${item.card}`}
+            >
               <dt className="flex items-center gap-2.5">
                 <span
                   aria-hidden="true"
                   className={`
-              flex size-8 shrink-0 items-center justify-center
-              rounded-lg ${item.background} ${item.color}
-              ${highlighted ? "ring-1 ring-inset ring-dashboard-border" : ""}
-            `}
+                    flex size-8 shrink-0 items-center justify-center
+                    rounded-lg ${item.background} ${item.color}
+                    ${
+                      highlighted
+                        ? "ring-1 ring-inset ring-dashboard-border"
+                        : ""
+                    }
+                  `}
                 >
                   <Icon size={16} strokeWidth={1.8} />
                 </span>
@@ -633,9 +645,7 @@ const totals = [
               </dt>
 
               <dd
-                className={`
-            mt-3 text-2xl font-semibold tabular-nums ${item.color}
-          `}
+                className={`mt-3 text-2xl font-semibold tabular-nums ${item.color}`}
               >
                 {item.value}
               </dd>
@@ -644,7 +654,7 @@ const totals = [
         })}
       </dl>
 
-      <section className="dashboard-card space-y-3 p-4">
+      <section className="dashboard-card !rounded-[5px] space-y-3 p-4">
         <h2 className="text-sm font-semibold">
           {shipped ? "Shipment" : "Production readiness"}
         </h2>
@@ -689,6 +699,7 @@ const totals = [
           onAssigned={refresh}
         />
       </div>
+
       <BoxActivity
         events={box.activity ?? []}
         hasMore={box.activity_has_more}

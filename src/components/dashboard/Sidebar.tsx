@@ -102,21 +102,22 @@ export const Sidebar = () => {
   return (
     <aside
       dir="ltr"
-      className="dashboard-sidebar sticky top-0 flex h-dvh w-64 shrink-0 flex-col"
+      className="dashboard-sidebar sticky top-0 flex h-dvh w-[200px] shrink-0 flex-col"
     >
-      <div className="flex items-center gap-3 px-5 py-6">
+      <div className="flex items-center gap-2.5 px-4 py-5">
         <div
-          className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white"
+          className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary text-white"
           aria-hidden="true"
         >
-          <Film size={21} strokeWidth={1.75} />
+          <Film size={19} strokeWidth={1.75} />
         </div>
 
         <div className="min-w-0">
-          <h1 className="text-sm font-semibold text-dashboard-text">
+          <h1 className="text-[13px] font-semibold text-dashboard-text">
             Ahmed Studio
           </h1>
-          <p className="mt-0.5 text-xs text-dashboard-muted">
+
+          <p className="mt-0.5 text-[11px] text-dashboard-muted">
             AI Cloud Storage
           </p>
         </div>
@@ -125,30 +126,31 @@ export const Sidebar = () => {
       <nav
         aria-label="Dashboard navigation"
         aria-busy={!isInitialized}
-        className="min-h-0 flex-1 overflow-y-auto px-3 pb-5"
+        className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4"
       >
         {!isInitialized ? (
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             {Array.from({ length: 6 }, (_, index) => (
               <div
                 key={index}
                 aria-hidden="true"
-                className="h-10 animate-pulse rounded-lg bg-dashboard-hover"
+                className="h-10 animate-pulse rounded-[10px] bg-color-hove"
               />
             ))}
           </div>
         ) : (
           GROUPS.map((group) => {
             const items = navItems.filter((item) => item.group === group);
+
             if (!items.length) return null;
 
             return (
-              <section key={group} className="mb-5">
-                <h2 className="px-3 pb-2 pt-2 text-[10px] font-semibold uppercase tracking-wider text-dashboard-muted">
+              <section key={group} className="mb-4">
+                <h2 className="px-3 pb-1.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-dashboard-muted">
                   {group}
                 </h2>
 
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   {items.map((item) => {
                     const { component: Icon, color } = ICONS[item.icon];
 
@@ -170,12 +172,15 @@ export const Sidebar = () => {
                             ? `${item.label} — coming soon; opens Overview`
                             : item.label
                         }
-                        className={`dashboard-nav-item ${
-                          isActive ? "dashboard-nav-item-active" : ""
-                        }`}
+                        className={`
+                          dashboard-nav-item
+                          !min-h-10 !gap-2.5 !rounded-[10px]
+                          !px-3 !py-2 !text-[13px]
+                          ${isActive ? "dashboard-nav-item-active" : ""}
+                        `}
                       >
                         <Icon
-                          size={18}
+                          size={17}
                           strokeWidth={1.75}
                           aria-hidden="true"
                           className={`shrink-0 ${color}`}
@@ -200,13 +205,17 @@ export const Sidebar = () => {
         )}
       </nav>
 
-      <div className="border-t border-dashboard-border p-3">
+      <div className="border-t border-dashboard-border p-2.5">
         {!isInitialized ? (
-          <div aria-hidden="true" className="flex items-center gap-3 px-2 py-3">
-            <div className="size-9 shrink-0 animate-pulse rounded-full bg-dashboard-hover" />
-            <div className="flex-1 space-y-2">
-              <div className="h-3 w-24 animate-pulse rounded bg-dashboard-hover" />
-              <div className="h-2.5 w-32 animate-pulse rounded bg-dashboard-hover" />
+          <div
+            aria-hidden="true"
+            className="flex items-center gap-2.5 px-2 py-2"
+          >
+            <div className="size-9 shrink-0 animate-pulse rounded-full bg-color-hove" />
+
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="h-3 w-24 animate-pulse rounded bg-color-hove" />
+              <div className="h-2.5 w-28 animate-pulse rounded bg-color-hove" />
             </div>
           </div>
         ) : (

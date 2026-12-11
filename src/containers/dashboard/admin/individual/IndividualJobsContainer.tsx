@@ -9,16 +9,16 @@ import { useIndividualJobs } from "@/hooks/individual/useIndividualJobs";
 import { individualError } from "@/hooks/individual/useIndividualJob";
 import { individualService } from "@/services/individual.service";
 import { useAuthStore } from "@/store/auth.store";
-
+import { IndividualStatisticsCards } from "@/components/dashboard/individual/IndividualStatisticsCards";
 import type {
   IndividualJobListItem,
   NewJobInput
 } from "@/types/production-api";
-
+import CreateDeliveryMethodModal from "@/components/dashboard/individual/CreateDeliveryMethodModal";
 const TABLE_COLUMNS = [
   "INV",
   "Customer",
-  "Job contact",
+  "Delivery method",
   "Boxes",
   "Add boxes",
   "Shipping",
@@ -150,11 +150,13 @@ function JobRow({ job }: { job: IndividualJobListItem }) {
       </td>
 
       <td className="px-5 py-4">
-        <p className="break-words">{job.name}</p>
-
-        <p className="mt-2 whitespace-nowrap text-xs text-dashboard-muted">
-          {job.phone || "Phone not provided"}
-        </p>
+        {job.delivery_method ? (
+          <span className="inline-flex rounded-[10px] bg-color-hove px-3 py-1.5 text-xs font-medium text-dashboard-text">
+            {job.delivery_method.name}
+          </span>
+        ) : (
+          <span className="text-xs text-dashboard-muted">Not selected</span>
+        )}
       </td>
 
       <td className="px-5 py-4">
@@ -201,7 +203,7 @@ function JobRow({ job }: { job: IndividualJobListItem }) {
             aria-valuemax={100}
             aria-valuenow={summary.percentage}
             aria-valuetext={`${summary.shipped} of ${summary.total} boxes shipped`}
-            className="h-1.5 overflow-hidden rounded-full bg-dashboard-hover"
+            className="h-1.5 overflow-hidden rounded-full bg-color-hove"
           >
             <div
               className={`
@@ -255,9 +257,10 @@ export default function IndividualJobsContainer() {
   const accountId = useAuthStore((state) => state.user?.id);
 
   const [formOpen, setFormOpen] = useState(false);
+  const [statisticsRevision, setStatisticsRevision] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-
+ const [deliveryMethodOpen, setDeliveryMethodOpen] = useState(false);
   const lock = useRef(false);
   const mounted = useRef(false);
 
@@ -269,10 +272,11 @@ export default function IndividualJobsContainer() {
     };
   }, []);
 
-  useEffect(() => {
-    setFormOpen(false);
-    setSaveError(null);
-  }, [accountId, canLoad]);
+ useEffect(() => {
+   setFormOpen(false);
+   setDeliveryMethodOpen(false);
+   setSaveError(null);
+ }, [accountId, canLoad]);
 
   function closeForm() {
     if (lock.current) return;
@@ -306,8 +310,8 @@ export default function IndividualJobsContainer() {
       setFormOpen(false);
       setSaveError(null);
 
-      // The list hook triggers a reload through its revision state.
-      refresh();
+    refresh();
+    setStatisticsRevision((value) => value + 1);
     } catch (failure) {
       const currentUser = useAuthStore.getState().user;
 
@@ -340,26 +344,42 @@ export default function IndividualJobsContainer() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Individual</h1>
-
           <p className="mt-2 text-sm text-dashboard-muted">
             Search by INV, job contact name, or phone using the top bar.
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={!canLoad || saving}
-          onClick={() => {
-            setSaveError(null);
-            setFormOpen(true);
-          }}
-          className="dashboard-btn-primary inline-flex items-center gap-2"
-        >
-          <Plus size={16} aria-hidden="true" />
-          Create job
-        </button>
-      </header>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={!canLoad || saving || formOpen || deliveryMethodOpen}
+            onClick={() => setDeliveryMethodOpen(true)}
+            className="dashboard-btn-secondary inline-flex items-center gap-2"
+          >
+            <Plus size={16} aria-hidden="true" />
+            Add delivery method
+          </button>
 
+          <button
+            type="button"
+            disabled={!canLoad || saving || formOpen || deliveryMethodOpen}
+            onClick={() => {
+              setSaveError(null);
+              setFormOpen(true);
+            }}
+            className="dashboard-btn-primary inline-flex items-center gap-2"
+          >
+            <Plus size={16} aria-hidden="true" />
+            Create job
+          </button>
+        </div>
+      </header>
+      {canLoad && (
+        <IndividualStatisticsCards
+          key={`statistics-${accountId}`}
+          revision={statisticsRevision}
+        />
+      )}
       {error && (
         <div role="alert" className="dashboard-card space-y-3 p-5">
           <p className="text-sm text-dashboard-red">{error}</p>
@@ -390,7 +410,7 @@ export default function IndividualJobsContainer() {
               Individual jobs, box registration, and shipment progress
             </caption>
 
-            <thead className="bg-dashboard-hover text-dashboard-muted">
+            <thead className="bg-color-hove text-dashboard-muted">
               <tr>
                 {TABLE_COLUMNS.map((column) => (
                   <th
@@ -465,11 +485,17 @@ export default function IndividualJobsContainer() {
 
       {formOpen && canLoad && (
         <CreateIndividualJobModal
-          key={accountId}
+          key={`create-job-${accountId}`}
           busy={saving}
           error={saveError}
           onSubmit={createJob}
           onClose={closeForm}
+        />
+      )}
+      {deliveryMethodOpen && canLoad && (
+        <CreateDeliveryMethodModal
+          key={`delivery-method-${accountId}`}
+          onClose={() => setDeliveryMethodOpen(false)}
         />
       )}
     </section>

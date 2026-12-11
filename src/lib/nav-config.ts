@@ -92,7 +92,7 @@ export const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
         },
         {
             id: "admin-materials",
-            label: "Hardware & Materials",
+            label: "Hardware",
             href: `${adminHome}/materials`,
             icon: "materials",
             group: "Workspace",

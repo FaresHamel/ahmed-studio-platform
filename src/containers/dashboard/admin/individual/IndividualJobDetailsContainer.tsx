@@ -23,7 +23,8 @@ import { useAuthStore } from "@/store/auth.store";
 import JobIntakeModal from "@/components/dashboard/individual/JobIntakeModal";
 import JobRegistrationHistory from "@/components/dashboard/individual/JobRegistrationHistory";
 import IndividualBoxesTable from "@/components/dashboard/individual/IndividualBoxesTable";
-
+import CreateDeliveryMethodModal from "@/components/dashboard/individual/CreateDeliveryMethodModal";
+import SelectJobDeliveryMethodModal from "@/components/dashboard/individual/SelectJobDeliveryMethodModal";
 function formatDate(value: string) {
   const date = new Date(value);
 
@@ -44,7 +45,12 @@ export default function IndividualJobDetailsContainer({
   const [shippingBoxId, setShippingBoxId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+const [deliveryModal, setDeliveryModal] = useState<"select" | "create" | null>(
+  null
+);
 
+const [savingDelivery, setSavingDelivery] = useState(false);
+const [deliveryError, setDeliveryError] = useState<string | null>(null);
   const lock = useRef(false);
   const mounted = useRef(false);
 const user = useAuthStore((state) => state.user);
@@ -60,6 +66,8 @@ currentContext.current = { jobId, accountId: user?.id };
 useEffect(() => {
   setShowIntakeModal(false);
   setIntakeError(null);
+  setDeliveryModal(null);
+  setDeliveryError(null);
 }, [jobId, user?.id]);
   useEffect(() => {
     mounted.current = true;
@@ -266,6 +274,76 @@ async function confirmIntake(reason: string) {
       // The hook exposes the error to the UI.
     }
   }
+  async function saveDeliveryMethod(methodId: string) {
+  const auth = useAuthStore.getState();
+  const actor = auth.user;
+  const version = auth.sessionVersion;
+  const requestedJobId = jobId;
+
+  if (
+    lock.current ||
+    !actor?.roles.includes("admin") ||
+    !job ||
+    job.id !== requestedJobId
+  ) {
+    return;
+  }
+
+  function isCurrent() {
+    const current = useAuthStore.getState();
+
+    return (
+      mounted.current &&
+      currentContext.current.jobId === requestedJobId &&
+      currentContext.current.accountId === actor?.id &&
+      current.user?.id === actor?.id &&
+      current.sessionVersion === version &&
+      Boolean(current.user?.roles.includes("admin"))
+    );
+  }
+
+  lock.current = true;
+  setSavingDelivery(true);
+  setDeliveryError(null);
+
+  try {
+    try {
+      await individualService.setJobDeliveryMethod(
+        requestedJobId,
+        methodId
+      );
+    } catch (failure) {
+      if (isCurrent()) {
+        setDeliveryError(
+          individualError(failure, "Could not save delivery method.")
+        );
+      }
+
+      return;
+    }
+
+    if (!isCurrent()) return;
+
+    setDeliveryModal(null);
+    toast.success("Delivery method saved.");
+
+    try {
+      await refresh();
+    } catch {
+      if (isCurrent()) {
+        toast.error(
+          "Delivery method saved, but the page could not refresh. Reload the page."
+        );
+      }
+    }
+  } finally {
+    lock.current = false;
+
+    if (mounted.current) {
+      setSavingDelivery(false);
+    }
+  }
+}
   if (loading) {
     return (
       <p role="status" className="py-10 text-dashboard-muted">
@@ -300,7 +378,10 @@ async function confirmIntake(reason: string) {
   }
 
   if (!job) return null;
-  const busy = creating || shippingBoxId !== null || savingIntake;
+  const busy =
+    creating || shippingBoxId !== null || savingIntake || savingDelivery;
+
+  const modalOpen = showIntakeModal || deliveryModal !== null;
   const registrationClosed = job.boxes_closed;
 
   const isCompany = job.clients?.client_type === "company";
@@ -401,20 +482,20 @@ const boxTotals = [
           </div>
         </div>
       </header>
-      <section className="dashboard-card p-5">
+      <section className="rounded-[10px] border border-dashboard-border bg-dashboard-surface p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-3">
             <h2 className="text-[15px] font-semibold">Box Registration</h2>
 
             <span
               className={`
-                inline-flex rounded-full px-2.5 py-1 text-xs font-medium
-                ${
-                  registrationClosed
-                    ? "bg-dashboard-amber-soft text-dashboard-amber"
-                    : "bg-dashboard-green-soft text-dashboard-green"
-                }
-              `}
+          inline-flex rounded-full px-2.5 py-1 text-xs font-medium
+          ${
+            registrationClosed
+              ? "bg-dashboard-amber-soft text-dashboard-amber"
+              : "bg-dashboard-green-soft text-dashboard-green"
+          }
+        `}
             >
               {registrationClosed
                 ? "Adding boxes finished"
@@ -439,7 +520,9 @@ const boxTotals = [
           {isAdmin && (
             <button
               type="button"
-              disabled={busy || (!registrationClosed && totalBoxes === 0)}
+              disabled={
+                busy || modalOpen || (!registrationClosed && totalBoxes === 0)
+              }
               onClick={() => {
                 setIntakeError(null);
                 setShowIntakeModal(true);
@@ -449,6 +532,54 @@ const boxTotals = [
               {registrationClosed ? "Allow more boxes" : "Finish adding boxes"}
             </button>
           )}
+        </div>
+
+        <div className="mt-5 border-t border-dashboard-border pt-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-semibold">Delivery method</h3>
+
+              <div className="mt-3 rounded-[10px] bg-color-hove p-4">
+                <p className="break-words text-sm font-semibold">
+                  {job.delivery_method?.name || "No delivery method selected"}
+                </p>
+
+                <p className="mt-2 text-[13px] leading-6 text-dashboard-muted">
+                  {job.delivery_method
+                    ? `The customer wants the digitized files for this Individual job, including materials from all related boxes, delivered using ${job.delivery_method.name}.`
+                    : "Set how the customer wants to receive the digitized files for this Individual job, including materials from all related boxes."}
+                </p>
+              </div>
+            </div>
+
+            {isAdmin && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={busy || modalOpen}
+                  onClick={() => setDeliveryModal("create")}
+                  className="dashboard-btn-secondary"
+                >
+                  <Plus size={15} aria-hidden="true" />
+                  Add delivery method
+                </button>
+
+                <button
+                  type="button"
+                  disabled={busy || modalOpen}
+                  onClick={() => {
+                    setDeliveryError(null);
+                    setDeliveryModal("select");
+                  }}
+                  className="dashboard-btn-primary"
+                >
+                  {job.delivery_method
+                    ? "Change delivery method"
+                    : "Set delivery method"}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </section>
       <div className="grid gap-2 lg:grid-cols-2">
@@ -602,6 +733,28 @@ const boxTotals = [
             setIntakeError(null);
           }}
           onConfirm={confirmIntake}
+        />
+      )}
+      {deliveryModal === "select" && isAdmin && (
+        <SelectJobDeliveryMethodModal
+          key={`select-delivery-${job.id}-${user?.id}`}
+          currentMethodId={job.delivery_method_id}
+          busy={savingDelivery}
+          error={deliveryError}
+          onSubmit={saveDeliveryMethod}
+          onClose={() => {
+            if (lock.current) return;
+
+            setDeliveryModal(null);
+            setDeliveryError(null);
+          }}
+        />
+      )}
+
+      {deliveryModal === "create" && isAdmin && (
+        <CreateDeliveryMethodModal
+          key={`create-delivery-${job.id}-${user?.id}`}
+          onClose={() => setDeliveryModal(null)}
         />
       )}
     </section>

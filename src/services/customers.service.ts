@@ -9,7 +9,7 @@ import type {
     ClientLink,
     Message,
 } from "@/types/production-api";
-
+import type { CreateClientAccountInput } from "@/types/user";
 export const customersService = {
     async list(
         params: PageQuery,
@@ -77,6 +77,17 @@ export const customersService = {
     async remove(id: string): Promise<Message> {
         const { data } = await api.delete<Message>(
             `/clients/${encodeURIComponent(id)}`,
+        );
+
+        return data;
+    },
+    async createAndAttachUser(
+        customerId: string,
+        input: CreateClientAccountInput,
+    ): Promise<ClientLink> {
+        const { data } = await api.post<ClientLink>(
+            `/clients/${encodeURIComponent(customerId)}/users/create`,
+            input,
         );
 
         return data;

@@ -25,6 +25,8 @@ import type {
   TapeStageTiming,
   StageTimingInput,
   CreateStageTimingInput,
+  DeliveryMethod,
+  IndividualStatistics,
   FinishTapeTimerInput,
 } from "@/types/production-api";
 const id = encodeURIComponent;
@@ -292,7 +294,6 @@ export const individualService = {
 
     return data;
   },
-
   async reopenIntake(
     jobId: string,
     reason: string
@@ -300,6 +301,57 @@ export const individualService = {
     const { data } = await api.patch<IndividualJob>(
       `/individual/clients/${id(jobId)}/intake/reopen`,
       { reason }
+    );
+
+    return data;
+  },
+  async statistics(
+    signal?: AbortSignal
+  ): Promise<IndividualStatistics> {
+    const { data } = await api.get<IndividualStatistics>(
+      "/individual/statistics",
+      { signal }
+    );
+
+    return data;
+  },
+
+  async deliveryMethods(
+    signal?: AbortSignal
+  ): Promise<DeliveryMethod[]> {
+    const { data } = await api.get<DeliveryMethod[]>(
+      "/individual/delivery-methods",
+      { signal }
+    );
+
+    return data;
+  },
+
+  async createDeliveryMethod(
+    name: string
+  ): Promise<DeliveryMethod> {
+    const { data } = await api.post<DeliveryMethod>(
+      "/individual/delivery-methods",
+      { name }
+    );
+
+    return data;
+  },
+  async setJobDeliveryMethod(
+    jobId: string,
+    deliveryMethodId: string
+  ): Promise<{
+    id: string;
+    delivery_method_id: string | null;
+    delivery_method: DeliveryMethod | null;
+  }> {
+    const { data } = await api.patch<{
+      id: string;
+      delivery_method_id: string | null;
+      delivery_method: DeliveryMethod | null;
+    }>(
+      `/individual/clients/${id(jobId)}/delivery-method`,
+      { delivery_method_id: deliveryMethodId }
     );
 
     return data;

@@ -17,7 +17,7 @@ import {
   type LucideIcon
 } from "lucide-react";
 import toast from "react-hot-toast";
-
+import CustomerAccountAccess from "@/components/dashboard/customers/CustomerAccountAccess";
 import { CustomerAccountPicker } from "@/components/dashboard/customers/CustomerAccountPicker";
 import { AccountIdentity } from "@/components/dashboard/customers/AccountIdentity";
 import CustomerDetailsModal from "@/components/dashboard/customers/CustomerDetailsModal";
@@ -341,29 +341,51 @@ export default function CustomerDetailsContainer({
       </header>
 
       <dl className="grid gap-4 sm:grid-cols-3">
-        {statistics.map((item) => {
+        {statistics.map((item, index) => {
           const Icon = item.icon;
+          const highlighted = index === 0;
 
           return (
             <div
               key={item.label}
-              className="rounded-xl border border-dashboard-border bg-dashboard-surface p-5"
+              className={`
+          rounded-xl border p-5
+          ${
+            highlighted
+              ? "border-[#2563EB] bg-[#2563EB] text-white shadow-[0_6px_20px_-8px_rgba(37,99,235,0.55)]"
+              : "border-dashboard-border bg-dashboard-surface"
+          }
+        `}
             >
-              <dt className="flex items-center justify-between gap-3 text-xs text-dashboard-muted">
+              <dt
+                className={`
+            flex items-center justify-between gap-3 text-xs
+            ${highlighted ? "text-white" : "text-dashboard-muted"}
+          `}
+              >
                 {item.label}
 
                 <span
                   aria-hidden="true"
                   className={`
-                    flex size-8 items-center justify-center
-                    rounded-lg ${item.background} ${item.color}
-                  `}
+              flex size-8 items-center justify-center rounded-lg
+              ${
+                highlighted
+                  ? "bg-white/15 text-white"
+                  : `${item.background} ${item.color}`
+              }
+            `}
                 >
                   <Icon size={16} />
                 </span>
               </dt>
 
-              <dd className="mt-3 text-2xl font-semibold tabular-nums">
+              <dd
+                className={`
+            mt-3 text-2xl font-semibold tabular-nums
+            ${highlighted ? "text-white" : "text-dashboard-text"}
+          `}
+              >
                 {item.value}
               </dd>
             </div>
@@ -399,7 +421,7 @@ export default function CustomerDetailsContainer({
           icon={FileText}
           color="text-dashboard-purple"
         >
-          <div className="rounded-lg bg-[#EAECF0] p-4 dark:bg-slate-800">
+          <div className="rounded-[5px] dark:bg-slate-800">
             <p className="whitespace-pre-wrap break-words text-[13px] leading-6 text-slate-800 dark:text-slate-200">
               {customer.notes?.trim() || "No notes recorded."}
             </p>
@@ -567,26 +589,29 @@ export default function CustomerDetailsContainer({
       {pickerOpen && isAdmin && (
         <CustomerDetailsModal
           key={`link-${customer.id}`}
-          title="Link Client Account"
+          title="Customer account access"
           busy={busy}
           onClose={closeModal}
         >
-          <CustomerAccountPicker
+          <CustomerAccountAccess
             linkedUserIds={customer.client_users.map((link) => link.user_id)}
             busy={busy}
+            error={actionError}
+            onClearError={() => setActionError(null)}
+            onCancel={closeModal}
             onLink={(userId) =>
               perform(
                 () => customersService.attachUser(customerId, userId),
                 "Account linked."
               )
             }
+            onCreate={(input) =>
+              perform(
+                () => customersService.createAndAttachUser(customerId, input),
+                "Client account created and linked."
+              )
+            }
           />
-
-          {actionError && (
-            <p role="alert" className="mt-4 text-[13px] text-dashboard-red">
-              {actionError}
-            </p>
-          )}
         </CustomerDetailsModal>
       )}
 

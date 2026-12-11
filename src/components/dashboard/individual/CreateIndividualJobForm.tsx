@@ -1,14 +1,23 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Building2, Check, UserRound, X } from "lucide-react";
+import { Building2, Check, UserRound, X, Plus } from "lucide-react";
 import { customersService } from "@/services/customers.service";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import type { CustomerListItem, NewJobInput } from "@/types/production-api";
+import { DeliveryMethodPicker } from "./DeliveryMethodPicker";
 
+import type {
+  Customer,
+  CustomerListItem,
+  NewJobInput
+} from "@/types/production-api";
 interface Props {
   busy: boolean;
   error: string | null;
+  selected: Customer | null;
+  onSelectCustomer: (customer: Customer | null) => void;
+  onCreateCustomer: () => void;
+  customerRevision: number;
   onSubmit: (input: NewJobInput) => Promise<void>;
   onCancel: () => void;
 }
@@ -16,15 +25,19 @@ interface Props {
 export function CreateIndividualJobForm({
   busy,
   error,
+  selected,
+  onSelectCustomer: setSelected,
+  onCreateCustomer,
+  customerRevision,
   onSubmit,
   onCancel
 }: Props) {
   const id = useId();
 
-  const [selected, setSelected] = useState<CustomerListItem | null>(null);
   const [search, setSearch] = useState("");
   const query = useDebouncedValue(search.trim());
-
+const [deliveryMethodId, setDeliveryMethodId] = useState("");
+const [savingDeliveryMethod, setSavingDeliveryMethod] = useState(false);
   const [pagination, setPagination] = useState({
     query: "",
     page: 1
@@ -45,7 +58,7 @@ export function CreateIndividualJobForm({
   const [validation, setValidation] = useState<string | null>(null);
 
   const page = pagination.query === query ? pagination.page : 1;
-  const key = JSON.stringify([query, page, revision]);
+ const key = JSON.stringify([query, page, revision, customerRevision]);
   const current = result?.key === key ? result : null;
   const searching = search.trim() !== query || !current;
 
@@ -102,7 +115,7 @@ export function CreateIndividualJobForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (busy) return;
+   if (busy || savingDeliveryMethod) return;
 
     if (!selected) {
       setValidation("Select a customer.");
@@ -123,12 +136,13 @@ export function CreateIndividualJobForm({
 
     setValidation(null);
 
-    await onSubmit({
-      client_id: selected.id,
-      inv_no: inv,
-      ...(name.trim() ? { name: name.trim() } : {}),
-      ...(cleanPhone ? { phone: cleanPhone } : {})
-    });
+   await onSubmit({
+     client_id: selected.id,
+     inv_no: inv,
+     ...(name.trim() ? { name: name.trim() } : {}),
+     ...(cleanPhone ? { phone: cleanPhone } : {}),
+     ...(deliveryMethodId ? { delivery_method_id: deliveryMethodId } : {})
+   });
   }
 
   return (
@@ -143,24 +157,36 @@ export function CreateIndividualJobForm({
         </h2>
 
         <p className="mt-2 text-sm leading-6 text-dashboard-muted">
-          Select an existing customer, then enter the job information. This
-          creates one INV job without creating a login account.
+          Select a customer or create one here, then enter the job information.
+          Creating a job does not create a login account.
         </p>
       </header>
 
       <fieldset disabled={busy} className="space-y-6">
         <section aria-labelledby={`${id}-customer-title`} className="space-y-4">
-          <div>
-            <h3
-              id={`${id}-customer-title`}
-              className="text-sm font-semibold text-dashboard-text"
-            >
-              Choose customer
-            </h3>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3
+                id={`${id}-customer-title`}
+                className="text-sm font-semibold text-dashboard-text"
+              >
+                Choose customer
+              </h3>
 
-            <p className="mt-1 text-xs leading-5 text-dashboard-muted">
-              Choose the person or company that owns this job.
-            </p>
+              <p className="mt-1 text-xs leading-5 text-dashboard-muted">
+                Choose the person or company that owns this job.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onCreateCustomer}
+              className="dashboard-btn-secondary"
+            >
+              <Plus size={16} aria-hidden="true" />
+              New customer
+            </button>
           </div>
 
           <div>
@@ -234,7 +260,7 @@ export function CreateIndividualJobForm({
               </div>
             ) : current?.customers.length === 0 ? (
               <p className="text-sm text-dashboard-muted">
-                No customers found. Create one in Customers first.
+                No customers found. Use New customer to create one here.
               </p>
             ) : (
               <div className="space-y-2">
@@ -469,6 +495,12 @@ export function CreateIndividualJobForm({
               />
             </div>
           </div>
+          <DeliveryMethodPicker
+            value={deliveryMethodId}
+            onChange={setDeliveryMethodId}
+            disabled={busy}
+            onBusyChange={setSavingDeliveryMethod}
+          />
         </section>
       </fieldset>
 
@@ -490,7 +522,7 @@ export function CreateIndividualJobForm({
 
         <button
           type="submit"
-          disabled={busy || !selected}
+          disabled={busy || savingDeliveryMethod || !selected}
           className="dashboard-btn-primary"
         >
           {busy ? "Creating…" : "Create job"}

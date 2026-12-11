@@ -16,7 +16,8 @@ export function AccountForm({
   busy,
   error,
   onSubmit,
-  onCancel
+  onCancel,
+  submitLabel
 }: {
   kind: AccountKind;
   account?: AdminUser;
@@ -24,6 +25,7 @@ export function AccountForm({
   error: string | null;
   onSubmit: (command: AccountCommand) => Promise<void>;
   onCancel: () => void;
+  submitLabel?: string;
 }) {
   const [fields, setFields] = useState(() => initialAccountFields(account));
   const [validation, setValidation] = useState<string | null>(null);
@@ -158,7 +160,9 @@ export function AccountForm({
           Cancel
         </button>
         <button type="submit" disabled={busy} className="dashboard-btn-primary">
-          {busy ? "Saving…" : account ? "Save changes" : "Create account"}
+          {busy
+            ? "Saving…"
+            : submitLabel || (account ? "Save changes" : "Create account")}
         </button>
       </div>
     </form>

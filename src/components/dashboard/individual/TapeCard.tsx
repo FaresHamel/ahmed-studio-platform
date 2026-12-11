@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   ArrowRightLeft,
   Hash,
@@ -9,11 +10,11 @@ import {
   UserRound,
   X
 } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
 
 import type { TapeSummary } from "@/types/production-api";
 import { avatarColor } from "@/lib/users/account-display";
 import { supportsProduction } from "@/lib/individual/tape-workflow";
+
 interface Props {
   tape: TapeSummary;
   color: string;
@@ -33,22 +34,6 @@ interface TapeActionsProps {
   onChangeStage: () => void;
   canDelete: boolean;
   onDelete: () => void;
-}
-
-function formatDueDate(value?: string | null) {
-  if (!value) return "Not set";
-
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return "Not set";
-
-  return date.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit"
-  });
 }
 
 function TapeActions({
@@ -106,7 +91,7 @@ function TapeActions({
   const actionClass =
     "flex w-full cursor-pointer items-center gap-2 rounded px-3 py-2 " +
     "text-left text-xs font-medium text-dashboard-text transition-colors " +
-    "hover:bg-dashboard-hover focus-visible:outline-2 " +
+    "hover:bg-color-hove focus-visible:outline-2 " +
     "focus-visible:outline-dashboard-focus";
 
   return (
@@ -131,7 +116,7 @@ function TapeActions({
         className="
           flex shrink-0 cursor-pointer items-center justify-center
           rounded p-1 text-dashboard-muted transition-colors
-          hover:bg-dashboard-hover hover:text-dashboard-text
+          hover:bg-color-hove hover:text-dashboard-text
           focus-visible:outline-2 focus-visible:outline-offset-2
           focus-visible:outline-dashboard-focus
         "
@@ -147,7 +132,7 @@ function TapeActions({
           aria-label={`Actions for ${materialId}`}
           className="
             absolute right-0 top-full z-20 mt-1 w-44
-            rounded-md border border-dashboard-border
+            rounded-[5px] border border-dashboard-border
             bg-dashboard-surface p-1 shadow-lg
           "
         >
@@ -228,15 +213,28 @@ export default function TapeCard({
   const title = tape.metadata?.title?.trim() || "Untitled material";
   const description = tape.metadata?.summary?.trim();
 
+  const mediaType = tape.media_type?.trim() || "";
+  const format = tape.format?.trim() || "Not recorded";
+
+  const typeLabels: Record<string, string> = {
+    video: "Video",
+    audio: "Audio",
+    photo: "Photo",
+    document: "Document"
+  };
+
+  const typeLabel =
+    typeLabels[mediaType.toLowerCase()] || mediaType || "Not recorded";
+
   const detailsUrl = `/dashboard/admin/individual/tapes/${encodeURIComponent(
     tape.id
   )}`;
 
-const canChangeStage =
-  editable &&
-  supportsProduction(tape.media_type) &&
-  tape.status !== "shipped" &&
-  tape.current_station !== "shipped";
+  const canChangeStage =
+    editable &&
+    supportsProduction(tape.media_type) &&
+    tape.status !== "shipped" &&
+    tape.current_station !== "shipped";
 
   const operators = new Map<
     string,
@@ -284,7 +282,7 @@ const canChangeStage =
   }, [personOpen]);
 
   return (
-    <article className="relative flex w-full min-w-0 flex-col overflow-hidden rounded-lg border-0 bg-dashboard-surface text-dashboard-text">
+    <article className="relative flex w-full min-w-0 flex-col rounded-[5px] border-0 bg-dashboard-surface text-dashboard-text">
       <div className="p-4">
         <header className="flex items-center justify-between gap-3">
           <Link
@@ -337,45 +335,24 @@ const canChangeStage =
           <span className="min-w-0 break-all">{materialId}</span>
         </Link>
 
-        <dl className="mt-5 space-y-3 text-xs leading-5">
-          <div>
-            <dt className="inline font-medium text-dashboard-text">
-              Description:
-            </dt>{" "}
-            <dd className="m-0 inline whitespace-pre-wrap break-words text-dashboard-muted">
-              {description || "No description provided."}
+        <dl className="mt-4 grid grid-cols-2 gap-3 rounded-[5px] bg-color-hove p-3">
+          <div className="min-w-0">
+            <dt className="text-[11px] text-dashboard-muted">Type</dt>
+
+            <dd className="mt-1 break-words text-xs font-medium">
+              {typeLabel}
             </dd>
           </div>
-        </dl>
 
-        <dl className="mt-5 space-y-3 text-xs leading-5">
-          {tape.planned_start_at && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-              <dt className="font-medium text-dashboard-text">
-                Planned start:
-              </dt>
-              <dd className="m-0 rounded-md bg-dashboard-blue-soft px-2 py-1 text-dashboard-blue">
-                {formatDueDate(tape.planned_start_at)}
-              </dd>
-            </div>
-          )}
+          <div className="min-w-0">
+            <dt className="text-[11px] text-dashboard-muted">Format</dt>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <dt className="font-medium text-dashboard-text">Due date:</dt>
-            <dd
-              className={
-                tape.due_at
-                  ? "m-0 rounded-md bg-dashboard-amber-soft px-2 py-1 text-dashboard-amber"
-                  : "m-0 text-dashboard-muted"
-              }
-            >
-              {formatDueDate(tape.due_at)}
-            </dd>
+            <dd className="mt-1 break-words text-xs font-medium">{format}</dd>
           </div>
         </dl>
       </div>
 
-      <div ref={peopleRef}>
+      <div ref={peopleRef} className="mt-auto">
         <footer className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             {assignedOperators.length > 0 ? (
@@ -448,9 +425,9 @@ const canChangeStage =
             role="region"
             aria-label="Assigned person"
             className="
-              mx-4 mb-4 rounded-md
+              mx-4 mb-4 rounded-[5px]
               border border-dashboard-border
-              bg-dashboard-hover p-3 text-dashboard-text
+              bg-color-hove p-3 text-dashboard-text
             "
           >
             <header className="flex items-center justify-between gap-2">
